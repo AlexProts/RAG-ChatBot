@@ -1,10 +1,11 @@
+#main.py
 import PyPDF2
 from openai import OpenAI
 from config import OPENROUTER_API_KEY
 
 MODEL = "z-ai/glm-4.5-air:free"
 BASE_URL = "https://openrouter.ai/api/v1"
-PDF_PATH = r"C:\Users\alex\PycharmProjects\RAG-ChatBot\RAG_System_Architecture.pdf"
+PDF_PATH = r"/RAG_System_Architecture.pdf"
 QUESTION = "О чем проект, который описывается в файле?"
 
 with open(PDF_PATH, "rb") as file:
