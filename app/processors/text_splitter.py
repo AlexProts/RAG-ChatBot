@@ -1,11 +1,23 @@
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from app.models.document import PageContent, ChunkContent, MetaData
 
+import logging
 
+logger = logging.getLogger(__name__)
+
+class TextSplitterError(Exception):
+    """Base class for exceptions in this module."""
+    pass
 
 class TextSplitter(RecursiveCharacterTextSplitter):
 
     def __init__(self, chunk_size: int = 512, chunk_overlap: int = 104):
+        if chunk_overlap >= chunk_size:
+            raise ValueError(f"chunk_overlap {chunk_overlap} must be less than chunk_size {chunk_size}")
+
+        if chunk_size < 1 or chunk_overlap < 0:
+            raise ValueError("chunk_size must be > 0, chunk_overlap must be >= 0")
+
         super().__init__(chunk_size=chunk_size,
                          chunk_overlap=chunk_overlap)
 
@@ -16,14 +28,35 @@ class TextSplitter(RecursiveCharacterTextSplitter):
         :param pages:
         :return:
         """
+        if not pages:
+            logger.warning("Received empty pages list")
+            return []
+
         chunks: list[ChunkContent] = []
+        failed_pages: list[int] = []
 
-        for page in pages:
-            page_chunks: list[str] = self.split_text(page.text)
-            for page_chunk in page_chunks:
-                chunks.append(ChunkContent(text=page_chunk, metadata=page.metadata))
 
+        for i, page in enumerate(pages):
+            try:
+                page_chunks: list[str] = self.split_text(page.text)
+
+                for page_chunk in page_chunks:
+                    chunks.append(ChunkContent(text=page_chunk, metadata=page.metadata))
+            except Exception as e:
+                logger.error(f'Failed to split page {i}: {e}')
+                failed_pages.append(i)
+
+        if failed_pages:
+            logger.warning(f"Splitting completed with failed pages: {failed_pages}")
+
+        if not chunks:
+            raise TextSplitterError(
+                f"No chunks produced from {len(pages)} pages."
+                f"Failed pages: {failed_pages}")
+
+        logger.info(f"Splitted {len(pages)} pages into {len(chunks)} chunks")
         return chunks
+
 
 
 if __name__ == '__main__':

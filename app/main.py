@@ -1,7 +1,10 @@
 #main.py
 import PyPDF2
 from openai import OpenAI
-from config import OPENROUTER_API_KEY
+from config.config import OPENROUTER_API_KEY
+from config.logging_config import setup_logging
+
+setup_logging()
 
 MODEL = "z-ai/glm-4.5-air:free"
 BASE_URL = "https://openrouter.ai/api/v1"

@@ -1,11 +1,21 @@
 import json
 import requests
 from app.models.document import ChunkContent, VectorizedChunk
-from config import JINA_API_KEY
+from config.config import JINA_API_KEY
+
+import logging
+
+logger = logging.getLogger(__name__)
+
+class EmbeddingServiceError(Exception):
+    pass
 
 class EmbeddingService:
 
     def __init__(self, api_key=JINA_API_KEY, model: str = "jina-embeddings-v3"):
+        if not api_key:
+            raise EmbeddingServiceError("Jina API key is required")
+
         self.api_key = api_key
         self.model = model
         self.task = 'text-matching'
@@ -17,19 +27,42 @@ class EmbeddingService:
         return self.embed_chunks([chunk])[0]
 
     def embed_chunks(self, chunks: list[ChunkContent]) -> list[VectorizedChunk]:
-        texts  = [chunk.text for chunk in chunks]
-        output = []
+        if not chunks:
+            logger.warning("Received empty chunks list")
+            return []
 
-        data = {
-            'model': self.model,
-            'task': self.task,
-            'normalized': True,
-            'input': texts
-        }
-        response = requests.post(self.url, data=json.dumps(data), headers=self.headers)
+        texts = [chunk.text for chunk in chunks]
+        logger.info(f"Embedding {len(chunks)} chunks")
+
+        try:
+            response = requests.post(
+                self.url,
+                json={
+                    'model': self.model,
+                    'task': self.task,
+                    'normalized': True,
+                    'input': texts
+                },
+                headers=self.headers,
+                timeout=30
+            )
+            response.raise_for_status()
+
+        except requests.exceptions.Timeout:
+            logger.error("Jina API request timed out")
+            raise EmbeddingServiceError("Embedding API timed out")
+        except requests.exceptions.HTTPError as e:
+            logger.error(f"Jina API HTTP error: {e.response.status_code} {e.response.text}")
+            raise EmbeddingServiceError(f"Embedding API error: {e.response.status_code}") from e
+        except requests.exceptions.RequestException as e:
+            logger.error(f"Jina API request failed: {e}")
+            raise EmbeddingServiceError("Embedding API request failed") from e
+
         response_data = response.json()
         embeddings = [item['embedding'] for item in response_data['data']]
 
-        for i, chunk in enumerate(chunks):
-            output.append(VectorizedChunk(chunk=chunk, embedding=embeddings[i]))
-        return output
+        logger.info(f"Successfully embedded {len(embeddings)} chunks")
+        return [
+            VectorizedChunk(chunk=chunk, embedding=embeddings[i])
+            for i, chunk in enumerate(chunks)
+        ]
