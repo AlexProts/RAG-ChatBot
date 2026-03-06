@@ -1,18 +1,18 @@
-from sklearn.metrics.pairwise import cosine_similarity
-import numpy as np
 import logging
 
 from app.services.embedding_service import EmbeddingService
+from app.services.vector_store import VectorStore
 from app.models.document import ChunkContent, MetaData, VectorizedChunk
 
 logger = logging.getLogger(__name__)
 
 
 class QueryPipeline:
-    def __init__(self, vectorizer: EmbeddingService) -> None:
+    def __init__(self, vectorizer: EmbeddingService, db: VectorStore) -> None:
         self.vectorizer = vectorizer
+        self.db = db
 
-    def run(self, prompt: str, pdf_embeddings: list[VectorizedChunk]) -> str:
+    def run(self, prompt: str, top_k: int = 5) -> str:
         logger.info(f"Processing query: {prompt}")
 
         try:
@@ -22,31 +22,18 @@ class QueryPipeline:
             logger.error(f"Failed to embed query: {e}")
             raise
 
-        if not pdf_embeddings:
-            logger.warning("No embeddings provided")
-            raise ValueError("pdf_embeddings is empty")
 
         try:
-            cosine_similarities = []
-            for i, chunk in enumerate(pdf_embeddings):
-                score = cosine_similarity(
-                    np.array(prompt_embedding.embedding).reshape(1, -1),
-                    np.array(chunk.embedding).reshape(1, -1)
-                )[0][0]
-                cosine_similarities.append((score, i))
+            relevant_chunks = self.db.search(prompt_embedding.embedding, top_k = top_k)
         except Exception as e:
-            logger.error(f"Failed to compute cosine similarity: {e}")
+            logger.error(f"Failed to query db: {e}")
             raise
 
-        cosine_similarities = sorted(cosine_similarities, key=lambda s: s[0], reverse=True)
-        chunks_idxes: list[int] = [i[1] for i in cosine_similarities[:5]]
-        chunks = [pdf_embeddings[i].chunk for i in chunks_idxes]
-
-        logger.info(f"Found {len(chunks)} relevant chunks")
+        logger.info(f"Found {len(relevant_chunks)} relevant chunks")
 
         contents = [
-            f"Text:{chunk.chunk.text} from source: {chunk.chunk.metadata.source} from page: {chunk.chunk.metadata.page_number}"
-            for chunk in chunks
+            f"Text:{relevant_chunks[i]['text']} from source: {relevant_chunks[i]['source']} from page: {relevant_chunks[i]['page_number']}"
+            for i in range(len(relevant_chunks))
         ]
         context = "\n\n".join(contents)
 

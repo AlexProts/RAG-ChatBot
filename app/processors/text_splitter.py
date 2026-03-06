@@ -1,3 +1,4 @@
+from typing import Type
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from app.models.document import PageContent, ChunkContent, MetaData
 
@@ -9,17 +10,16 @@ class TextSplitterError(Exception):
     """Base class for exceptions in this module."""
     pass
 
-class TextSplitter(RecursiveCharacterTextSplitter):
+class TextSplitter:
 
-    def __init__(self, chunk_size: int = 512, chunk_overlap: int = 104):
+    def __init__(self, splitter: Type[RecursiveCharacterTextSplitter] = RecursiveCharacterTextSplitter, chunk_size: int = 512, chunk_overlap: int = 104):
         if chunk_overlap >= chunk_size:
             raise ValueError(f"chunk_overlap {chunk_overlap} must be less than chunk_size {chunk_size}")
 
         if chunk_size < 1 or chunk_overlap < 0:
             raise ValueError("chunk_size must be > 0, chunk_overlap must be >= 0")
 
-        super().__init__(chunk_size=chunk_size,
-                         chunk_overlap=chunk_overlap)
+        self.splitter = splitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
 
 
     def split(self, pages: list[PageContent]) -> list[ChunkContent]:
@@ -38,7 +38,7 @@ class TextSplitter(RecursiveCharacterTextSplitter):
 
         for i, page in enumerate(pages):
             try:
-                page_chunks: list[str] = self.split_text(page.text)
+                page_chunks: list[str] = self.splitter.split_text(page.text)
 
                 for page_chunk in page_chunks:
                     chunks.append(ChunkContent(text=page_chunk, metadata=page.metadata))

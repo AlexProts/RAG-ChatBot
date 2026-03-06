@@ -30,7 +30,7 @@ class EmbeddingService:
         if not chunks:
             logger.warning("Received empty chunks list")
             return []
-
+        
         texts = [chunk.text for chunk in chunks]
         logger.info(f"Embedding {len(chunks)} chunks")
 
