@@ -1,3 +1,6 @@
 .idea/
 logs/
 .env
+app/data/chroma_db/
+__pycache__/
+*.pyc

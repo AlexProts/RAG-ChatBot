@@ -18,7 +18,7 @@ class VectorStore:
         )
         logger.info(f"VectorStore initialized at {persist_directory}")
 
-    def add_chunks(self, chunks: list[ChunkContent], embeddings: list[list[float]], doc_id: str)-> None:
+    def add_chunks(self, chunks: list[ChunkContent], embeddings: list[list[float]], doc_id: str, filename: str)-> None:
         if not chunks or not embeddings:
             raise VectorStoreError("chunks and/or embeddings cannot be empty")
         if len(chunks) != len(embeddings):
@@ -34,6 +34,7 @@ class VectorStore:
                         "source": chunk.metadata.source,
                         "page_number": chunk.metadata.page_number,
                         "doc_id": doc_id,
+                        "filename":filename,
                     } for chunk in chunks]
             )
             logger.info(f"Added {len(chunks)} chunks for doc_id: {doc_id}")
@@ -80,3 +81,12 @@ class VectorStore:
         except Exception as e:
             logger.error(f"List documents failed with error: {e}")
             raise VectorStoreError(f"List documents failed") from e
+
+    def document_exists(self, filename: str) -> bool:
+        try:
+            result = self.collection.get(where={"filename": filename})
+            return len(result["ids"]) > 0
+        except Exception as e:
+            logger.error(f"document_exists failed: {e}")
+            raise VectorStoreError("Failed to check document existence") from e
+

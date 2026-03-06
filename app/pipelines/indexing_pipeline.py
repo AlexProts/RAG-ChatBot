@@ -21,7 +21,7 @@ class IndexingPipeline:
         self.vectorizer = vectorizer
         self.db = db
 
-    def run(self, document_path: str) -> str:
+    def run(self, document_path: str, filename: str) -> str:
         logger.info(f"Starting indexing pipeline for: {document_path}")
 
         try:
@@ -35,7 +35,7 @@ class IndexingPipeline:
             logger.info(f"Indexing complete: {len(embeddings)} vectors")
 
             doc_id = str(uuid.uuid4())
-            self.db.add_chunks(chunks, [embedding.embedding for embedding in embeddings], doc_id=doc_id)
+            self.db.add_chunks(chunks, [embedding.embedding for embedding in embeddings], doc_id=doc_id, filename=filename)
             logger.info(f"Added {len(embeddings)} vectors to {doc_id}")
 
             return doc_id
