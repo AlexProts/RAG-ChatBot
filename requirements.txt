@@ -2,6 +2,7 @@
 requests==2.32.5
 python-dotenv==1.2.2
 numpy==2.4.2
+streamlit
 
 # Document processing
 PyPDF2==3.0.1
