@@ -12,7 +12,7 @@ def setup_logging(log_level: str = 'INFO')->None:
         'disable_existing_loggers': False,
         'formatters': {
             'detailed': {
-                'format': '%(asctime)s | %(levelname) - 8s | %(name)s:%(lineno)d | %(message)s',
+                'format': '%(asctime)s | %(levelname)-8s | %(name)s:%(lineno)d | %(message)s',
                 'datefmt': '%Y-%m-%d %H:%M:%S',
             },
             'simple': {
