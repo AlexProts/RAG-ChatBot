@@ -102,14 +102,14 @@ with st.sidebar:
 
     live_docs = vector_store.list_documents()
     if live_docs:
-        for doc_id in live_docs:
+        for filename in live_docs:
             col1, col2 = st.columns([3, 1])
             with col1:
-                st.text(doc_id[:30] + "..." if len(doc_id) > 30 else doc_id)
+                st.text(filename[:30] + "..." if len(filename) > 30 else filename)
             with col2:
-                if st.button("🗑", key=f"del_{doc_id}", help="Удалить"):
+                if st.button("🗑", key=f"del_{filename}", help="Удалить"):
                     try:
-                        vector_store.delete_document(doc_id)
+                        vector_store.delete_document(filename)
                         st.rerun()
                     except Exception as e:
                         st.error(f"Ошибка: {e}")

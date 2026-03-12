@@ -26,21 +26,21 @@ class TestAddChunks:
     def test_empty_chunks_raises(self, store):
         vs, _ = store
         with pytest.raises(VectorStoreError):
-            vs.add_chunks([], [], doc_id="doc1")
+            vs.add_chunks([], [], doc_id="doc1", filename="test.pdf")
 
     def test_mismatched_lengths_raises(self, store):
         vs, _ = store
         chunks = [make_chunk(), make_chunk()]
         embeddings = make_embeddings(n=3)
         with pytest.raises(VectorStoreError):
-            vs.add_chunks(chunks, embeddings, doc_id="doc1")
+            vs.add_chunks(chunks, embeddings, doc_id="doc1", filename="test.pdf")
 
     def test_calls_collection_add(self, store):
         vs, mock_collection = store
         chunks = [make_chunk("hello", page=1), make_chunk("world", page=2)]
         embeddings = make_embeddings(n=2)
 
-        vs.add_chunks(chunks, embeddings, doc_id="doc1")
+        vs.add_chunks(chunks, embeddings, doc_id="doc1", filename="test.pdf")
 
         mock_collection.add.assert_called_once()
         call_kwargs = mock_collection.add.call_args.kwargs
@@ -53,7 +53,7 @@ class TestAddChunks:
         mock_collection.add.side_effect = Exception("chroma error")
 
         with pytest.raises(VectorStoreError):
-            vs.add_chunks([make_chunk()], make_embeddings(n=1), doc_id="doc1")
+            vs.add_chunks([make_chunk()], make_embeddings(n=1), doc_id="doc1", filename="test.pdf")
 
 
 class TestSearch:
@@ -83,30 +83,30 @@ class TestSearch:
 class TestDeleteDocument:
     def test_calls_collection_delete_with_correct_filter(self, store):
         vs, mock_collection = store
-        vs.delete_document("doc1")
-        mock_collection.delete.assert_called_once_with(where={"doc_id": "doc1"})
+        vs.delete_document("report.pdf")
+        mock_collection.delete.assert_called_once_with(where={"filename": "report.pdf"})
 
     def test_collection_error_raises_vector_store_error(self, store):
         vs, mock_collection = store
         mock_collection.delete.side_effect = Exception("delete failed")
 
         with pytest.raises(VectorStoreError):
-            vs.delete_document("doc1")
+            vs.delete_document("report.pdf")
 
 
 class TestListDocuments:
-    def test_returns_unique_doc_ids(self, store):
+    def test_returns_unique_filenames(self, store):
         vs, mock_collection = store
         mock_collection.get.return_value = {
             "metadatas": [
-                {"doc_id": "doc1"},
-                {"doc_id": "doc2"},
-                {"doc_id": "doc1"},  # дубликат
+                {"filename": "report.pdf"},
+                {"filename": "notes.pdf"},
+                {"filename": "report.pdf"},  # дубликат
             ]
         }
 
         result = vs.list_documents()
-        assert set(result) == {"doc1", "doc2"}
+        assert set(result) == {"report.pdf", "notes.pdf"}
 
     def test_empty_collection_returns_empty_list(self, store):
         vs, mock_collection = store

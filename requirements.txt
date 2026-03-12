@@ -5,7 +5,7 @@ numpy==2.4.2
 streamlit
 
 # Document processing
-PyPDF2==3.0.1
+pypdf
 
 # Text splitting
 langchain-text-splitters==1.1.1

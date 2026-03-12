@@ -1,5 +1,6 @@
 # app/processors/document_loader.py
-import PyPDF2
+import docx
+from pypdf import PdfReader, errors
 from app.models.document import PageContent, MetaData
 import logging
 
@@ -26,7 +27,7 @@ class DocumentLoader:
         try:
 
             with open(path, 'rb') as file:
-                reader = PyPDF2.PdfReader(file)
+                reader = PdfReader(file)
                 total_pages = len(reader.pages)
                 logger.info(f"Total pages: {total_pages}")
 
@@ -49,7 +50,7 @@ class DocumentLoader:
         except FileNotFoundError:
             logger.error(f"File not found: {path}")
             raise
-        except PyPDF2.errors.PdfReadError as e:
+        except errors.PdfReadError as e:
             logger.error(f"Failed to load PDF {path}: {e}")
             raise DocumentLoaderError(f'Invalid PDF file {path}') from e
 
@@ -58,6 +59,10 @@ class DocumentLoader:
 
         logger.info(f"Loaded {len(pages)} / {total_pages} pages from {path}")
         return pages
+
+
+    def load_docx(path: str) -> list[PageContent]:
+        pass
 
 if __name__ == '__main__':
     from config.config import TEST_PDF_PATH

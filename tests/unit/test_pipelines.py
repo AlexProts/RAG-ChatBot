@@ -39,7 +39,7 @@ class TestIndexingPipeline:
         vectorizer.embed_chunks.return_value = [make_vectorized()]
 
         pipeline = IndexingPipeline(loader, splitter, vectorizer, db)
-        result = pipeline.run("test.pdf")
+        result = pipeline.run("test.pdf", filename="test.pdf")
 
         assert isinstance(result, str)
         assert len(result) > 0
@@ -54,7 +54,7 @@ class TestIndexingPipeline:
         vectorizer.embed_chunks.return_value = vectorized
 
         pipeline = IndexingPipeline(loader, splitter, vectorizer, db)
-        pipeline.run("test.pdf")
+        pipeline.run("test.pdf", filename="test.pdf")
 
         loader.load_pdf.assert_called_once_with("test.pdf")
         splitter.split.assert_called_once()
@@ -71,7 +71,7 @@ class TestIndexingPipeline:
         vectorizer.embed_chunks.return_value = [vectorized]
 
         pipeline = IndexingPipeline(loader, splitter, vectorizer, db)
-        pipeline.run("test.pdf")
+        pipeline.run("test.pdf", filename="test.pdf")
 
         call_kwargs = db.add_chunks.call_args
         passed_embeddings = call_kwargs[0][1]  # второй позиционный аргумент
@@ -83,7 +83,7 @@ class TestIndexingPipeline:
 
         pipeline = IndexingPipeline(loader, splitter, vectorizer, db)
         with pytest.raises(Exception, match="load failed"):
-            pipeline.run("test.pdf")
+            pipeline.run("test.pdf", filename="test.pdf")
 
 
 # ──────────────────────────────────────────────

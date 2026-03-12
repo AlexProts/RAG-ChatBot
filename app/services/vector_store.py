@@ -64,20 +64,20 @@ class VectorStore:
             logger.error(f"Search failed with error: {e}")
             raise VectorStoreError(f"Search failed") from e
 
-    def delete_document(self, doc_id: str)-> None:
+    def delete_document(self, filename: str)-> None:
         try:
-            self.collection.delete(where={"doc_id": doc_id})
-            logger.info(f"Deleted document {doc_id}")
+            self.collection.delete(where={"filename": filename})
+            logger.info(f"Deleted document {filename}")
         except Exception as e:
             logger.error(f"Delete document failed with error: {e}")
-            raise VectorStoreError(f"Failed to delete document {doc_id}") from e
+            raise VectorStoreError(f"Failed to delete document {filename}") from e
 
 
     def list_documents(self) -> list[str]:
         try:
             results = self.collection.get(include=["metadatas"])
-            doc_ids = list({m["doc_id"] for m in results["metadatas"]})
-            return doc_ids
+            filename = list({m["filename"] for m in results["metadatas"]})
+            return filename
         except Exception as e:
             logger.error(f"List documents failed with error: {e}")
             raise VectorStoreError(f"List documents failed") from e
