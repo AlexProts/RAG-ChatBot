@@ -6,6 +6,7 @@ streamlit
 
 # Document processing
 pypdf
+python-docx
 
 # Text splitting
 langchain-text-splitters==1.1.1

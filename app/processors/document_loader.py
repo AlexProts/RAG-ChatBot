@@ -1,4 +1,5 @@
 # app/processors/document_loader.py
+import os
 import docx
 from pypdf import PdfReader, errors
 from app.models.document import PageContent, MetaData
@@ -61,8 +62,74 @@ class DocumentLoader:
         return pages
 
 
+    @staticmethod
     def load_docx(path: str) -> list[PageContent]:
-        pass
+        """
+        Loads a DOCX file and returns a list of PageContent.
+
+        Each paragraph is grouped into pages by page breaks.
+        If no page breaks exist, all content is returned as a single page.
+        """
+        logger.info(f"Loading DOCX: {path}")
+        try:
+            doc = docx.Document(path)
+        except FileNotFoundError:
+            logger.error(f"File not found: {path}")
+            raise
+        except Exception as e:
+            logger.error(f"Failed to load DOCX {path}: {e}")
+            raise DocumentLoaderError(f'Invalid DOCX file {path}') from e
+
+        pages = []
+        current_paragraphs = []
+        page_number = 1
+
+        for paragraph in doc.paragraphs:
+            # Check for page break in paragraph's runs
+            has_page_break = False
+            for run in paragraph.runs:
+                if run._element.xml.find('<w:br w:type="page"') != -1:
+                    has_page_break = True
+                    break
+
+            if has_page_break and current_paragraphs:
+                text = '\n'.join(current_paragraphs).strip()
+                if text:
+                    pages.append(PageContent(
+                        text=text,
+                        metadata=MetaData(page_number=page_number, source=path)
+                    ))
+                page_number += 1
+                current_paragraphs = []
+
+            if paragraph.text.strip():
+                current_paragraphs.append(paragraph.text.strip())
+
+        # Add remaining content
+        if current_paragraphs:
+            text = '\n'.join(current_paragraphs).strip()
+            if text:
+                pages.append(PageContent(
+                    text=text,
+                    metadata=MetaData(page_number=page_number, source=path)
+                ))
+
+        if not pages:
+            raise DocumentLoaderError(f'No text extracted from {path}')
+
+        logger.info(f"Loaded {len(pages)} pages from {path}")
+        return pages
+
+    @staticmethod
+    def load(path: str) -> list[PageContent]:
+        """Dispatch to the appropriate loader based on file extension."""
+        ext = os.path.splitext(path)[1].lower()
+        if ext == '.pdf':
+            return DocumentLoader.load_pdf(path)
+        elif ext == '.docx':
+            return DocumentLoader.load_docx(path)
+        else:
+            raise DocumentLoaderError(f'Unsupported file type: {ext}')
 
 if __name__ == '__main__':
     from config.config import TEST_PDF_PATH

@@ -34,7 +34,7 @@ def indexing_deps():
 class TestIndexingPipeline:
     def test_run_returns_string_doc_id(self, indexing_deps):
         loader, splitter, vectorizer, db = indexing_deps
-        loader.load_pdf.return_value = [make_page()]
+        loader.load.return_value = [make_page()]
         splitter.split.return_value = [make_chunk()]
         vectorizer.embed_chunks.return_value = [make_vectorized()]
 
@@ -49,14 +49,14 @@ class TestIndexingPipeline:
         chunks = [make_chunk()]
         vectorized = [make_vectorized(chunks[0])]
 
-        loader.load_pdf.return_value = [make_page()]
+        loader.load.return_value = [make_page()]
         splitter.split.return_value = chunks
         vectorizer.embed_chunks.return_value = vectorized
 
         pipeline = IndexingPipeline(loader, splitter, vectorizer, db)
         pipeline.run("test.pdf", filename="test.pdf")
 
-        loader.load_pdf.assert_called_once_with("test.pdf")
+        loader.load.assert_called_once_with("test.pdf")
         splitter.split.assert_called_once()
         vectorizer.embed_chunks.assert_called_once_with(chunks)
         db.add_chunks.assert_called_once()
@@ -66,7 +66,7 @@ class TestIndexingPipeline:
         chunk = make_chunk()
         vectorized = make_vectorized(chunk)
 
-        loader.load_pdf.return_value = [make_page()]
+        loader.load.return_value = [make_page()]
         splitter.split.return_value = [chunk]
         vectorizer.embed_chunks.return_value = [vectorized]
 
@@ -79,7 +79,7 @@ class TestIndexingPipeline:
 
     def test_loader_error_propagates(self, indexing_deps):
         loader, splitter, vectorizer, db = indexing_deps
-        loader.load_pdf.side_effect = Exception("load failed")
+        loader.load.side_effect = Exception("load failed")
 
         pipeline = IndexingPipeline(loader, splitter, vectorizer, db)
         with pytest.raises(Exception, match="load failed"):

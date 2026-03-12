@@ -73,8 +73,8 @@ with st.sidebar:
 
     uploaded_file = st.file_uploader(
         "Загрузить документ",
-        type=["pdf"],
-        help="Поддерживается PDF"
+        type=["pdf", "docx"],
+        help="Поддерживается PDF и DOCX"
     )
 
     if uploaded_file is not None:
@@ -84,7 +84,8 @@ with st.sidebar:
             else:
                 with st.spinner(f"Индексирую {uploaded_file.name}..."):
                     try:
-                        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+                        suffix = os.path.splitext(uploaded_file.name)[1]
+                        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
                             tmp.write(uploaded_file.getbuffer())
                             tmp_path = tmp.name
 

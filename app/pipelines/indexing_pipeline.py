@@ -25,7 +25,7 @@ class IndexingPipeline:
         logger.info(f"Starting indexing pipeline for: {document_path}")
 
         try:
-            pages = self.loader.load_pdf(document_path)
+            pages = self.loader.load(document_path)
             logger.info(f"Loaded {len(pages)} pages")
 
             chunks = self.splitter.split(pages)
